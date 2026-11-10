@@ -1,5 +1,15 @@
+{%- set extension_keywords = [
+    "No degree mentioned",
+    "Health insurance",
+    "Dental insurance",
+    "Paid time off",
+] -%}
+
 with source as (
-    select * from {{ source('jobs', 'raw_job_postings') }}
+    select
+        *,
+        from_json(job_extensions_raw, 'array<string>') as job_extensions
+    from {{ source('jobs', 'raw_job_postings') }}
     where error is not true
 ),
 
@@ -15,6 +25,9 @@ cleaned as (
         job_schedule_type,
         job_work_from_home,
         job_extensions_raw,
+        {%- for keyword in extension_keywords %}
+        coalesce(array_contains(job_extensions, '{{ keyword }}'), false) as has_{{ keyword | lower | replace(' ', '_') }},
+        {%- endfor %}
         search_time as search_at,
         search_date,
         search_term,

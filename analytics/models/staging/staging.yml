@@ -31,6 +31,22 @@ models:
         description: Whether the posting allows remote work.
       - name: job_extensions_raw
         description: Raw extension tags attached to the posting, unparsed.
+      - name: has_no_degree_mentioned
+        description: True when the posting's extension tags include "No degree mentioned".
+        data_tests:
+          - not_null
+      - name: has_health_insurance
+        description: True when the posting's extension tags include "Health insurance".
+        data_tests:
+          - not_null
+      - name: has_dental_insurance
+        description: True when the posting's extension tags include "Dental insurance".
+        data_tests:
+          - not_null
+      - name: has_paid_time_off
+        description: True when the posting's extension tags include "Paid time off".
+        data_tests:
+          - not_null
       - name: search_at
         description: Timestamp of the scrape event that captured this row (renamed from search_time).
         data_tests:
