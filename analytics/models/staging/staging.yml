@@ -1,0 +1,67 @@
+models:
+  - name: stg_job_postings
+    description: >
+      Cleaned job postings from raw_job_postings. One row per posting per scrape
+      event, so job_id is NOT unique (the same posting can be seen in several
+      searches). Rows flagged as errors and rows without a job_id are removed.
+    columns:
+      - name: job_id
+        description: Identifier of the job posting. Repeats across scrape events.
+        data_tests:
+          - not_null
+      - name: job_title
+        description: Title of the posting.
+        data_tests:
+          - not_null
+      - name: company_name
+        description: Hiring company, with leading/trailing whitespace trimmed.
+        data_tests:
+          - not_null
+      - name: job_location
+        description: Location as listed on the posting.
+      - name: job_via
+        description: Platform the posting was found through, with the leading "via " removed.
+      - name: job_posted_at
+        description: When the posting was published, as reported by the source.
+      - name: job_salary
+        description: Salary text as listed on the posting, if any.
+      - name: job_schedule_type
+        description: Schedule type (e.g. Full-time, Part-time, Contractor).
+      - name: job_work_from_home
+        description: Whether the posting allows remote work.
+      - name: job_extensions_raw
+        description: Raw extension tags attached to the posting, unparsed.
+      - name: search_at
+        description: Timestamp of the scrape event that captured this row (renamed from search_time).
+        data_tests:
+          - not_null
+      - name: search_date
+        description: Date of the scrape event.
+        data_tests:
+          - not_null
+      - name: search_term
+        description: Search query that returned this posting.
+      - name: search_location
+        description: Location used in the search query.
+
+  - name: stg_job_skills
+    description: >
+      Cleaned skills extracted from job postings. One row per (job, skill) pair
+      per scrape event, so the pair is not unique. Rows without a job_id are removed.
+    columns:
+      - name: job_id
+        description: Job posting the skill was extracted from.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_job_postings')
+                field: job_id
+      - name: skill_id
+        description: Identifier of the skill.
+        data_tests:
+          - not_null
+      - name: skill_keyword
+        description: Skill name as extracted from the posting, whitespace trimmed.
+        data_tests:
+          - not_null
