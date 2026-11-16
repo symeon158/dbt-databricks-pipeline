@@ -25,9 +25,7 @@ cleaned as (
         job_schedule_type,
         job_work_from_home,
         job_extensions_raw,
-        {%- for keyword in extension_keywords %}
-        coalesce(array_contains(job_extensions, '{{ keyword }}'), false) as has_{{ keyword | lower | replace(' ', '_') }},
-        {%- endfor %}
+        {{ array_contains_flags('job_extensions', extension_keywords) }},
         search_time as search_at,
         search_date,
         search_term,
