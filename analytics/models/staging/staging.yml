@@ -25,6 +25,22 @@ models:
         description: When the posting was published, as reported by the source.
       - name: job_salary
         description: Salary text as listed on the posting, if any.
+      - name: salary_min
+        description: Lower end of the salary range parsed from job_salary, in salary_currency per salary_period. Equals salary_max when only one value is listed.
+      - name: salary_max
+        description: Upper end of the salary range parsed from job_salary, in salary_currency per salary_period.
+      - name: avg_salary
+        description: Midpoint of salary_min and salary_max.
+      - name: salary_period
+        description: Pay period of the salary.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['year', 'month', 'week', 'day', 'hour']
+      - name: salary_currency
+        description: >
+          ISO currency code of the salary. Symbols are mapped to codes (e.g. £ -> GBP);
+          salaries listed without a currency are assumed to be USD.
       - name: job_schedule_type
         description: Schedule type (e.g. Full-time, Part-time, Contractor).
       - name: job_work_from_home

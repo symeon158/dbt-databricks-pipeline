@@ -22,6 +22,7 @@ cleaned as (
         regexp_replace(job_via, '^via ', '') as job_via,
         job_posted_at,
         job_salary,
+        {{ parse_salary('job_salary') }},
         job_schedule_type,
         job_work_from_home,
         job_extensions_raw,
