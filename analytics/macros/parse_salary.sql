@@ -67,7 +67,7 @@
     {{ _salary_amount(low_side) }} as salary_min,
     {{ _salary_amount(high_side) }} as salary_max,
     cast(({{ _salary_amount(low_side) }} + {{ _salary_amount(high_side) }}) / 2 as decimal(18, 2)) as avg_salary,
-    nullif(regexp_extract({{ column }}, '\\s+an?\\s+([a-z]+)$', 1), '') as salary_period,
+    nullif(regexp_extract(trim({{ column }}), '\\s+an?\\s+([a-z]+)$', 1), '') as salary_period,
     {#- An empty column gives a null prefix, which falls through to else -> null. -#}
     case {{ currency_prefix }}
         when '' then 'USD'

@@ -1,0 +1,16 @@
+unit_tests:
+  - name: int_skill_observations_counts_distinct_jobs
+    description: A job counts once per skill, even when it names the skill with two keywords or is scraped twice.
+    model: int_skill_observations
+    given:
+      - input: ref('stg_job_skills')
+        rows:
+          - {job_id: a, skill_id: spark, skill_keyword: spark}
+          - {job_id: a, skill_id: spark, skill_keyword: pyspark}
+          - {job_id: a, skill_id: spark, skill_keyword: spark}
+          - {job_id: b, skill_id: spark, skill_keyword: spark}
+          - {job_id: b, skill_id: sql, skill_keyword: sql}
+    expect:
+      rows:
+        - {skill_id: spark, postings_with_skill: 2}
+        - {skill_id: sql, postings_with_skill: 1}

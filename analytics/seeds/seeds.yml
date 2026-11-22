@@ -1,0 +1,25 @@
+seeds:
+  - name: skill_taxonomy
+    description: >
+      One row per skill. PLACEHOLDER: display_name is the skill's most frequent keyword, and
+      category and subcategory are empty until the real taxonomy CSV replaces this file.
+    config:
+      column_types:
+        skill_id: string
+        display_name: string
+        category: string
+        subcategory: string
+    columns:
+      - name: skill_id
+        description: Skill key; matches skill_id in raw_job_skills.
+        data_tests:
+          - not_null
+          - unique
+      - name: display_name
+        description: Human-readable skill name.
+        data_tests:
+          - not_null
+      - name: category
+        description: Skill category; empty in the placeholder.
+      - name: subcategory
+        description: Skill subcategory; empty in the placeholder.

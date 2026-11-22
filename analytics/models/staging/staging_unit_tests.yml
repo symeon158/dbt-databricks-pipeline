@@ -1,0 +1,81 @@
+unit_tests:
+  - name: stg_job_postings_parses_salary
+    description: parse_salary() handles ranges, single values, suffixes, commas, decimals, currencies and empty text.
+    model: stg_job_postings
+    given:
+      - input: source('jobs', 'raw_job_postings')
+        rows:
+          - {job_id: range_k, job_salary: '70K–120K a year'}
+          - {job_id: symbol, job_salary: '£28K–£38K a year'}
+          - {job_id: multi_char_symbol, job_salary: 'CA$9K–CA$17.5K a year'}
+          - {job_id: iso_code, job_salary: 'ZAR 900K–ZAR 1.2M a year'}
+          - {job_id: commas, job_salary: '99,461–128,329 a year'}
+          - {job_id: decimals, job_salary: '46.07–77.40 an hour'}
+          - {job_id: single_value, job_salary: '30 an hour'}
+          - {job_id: code_with_suffix_letters, job_salary: 'MKD 31.3K a month'}
+          - {job_id: billions, job_salary: '₹350M–₹2B a year'}
+          - {job_id: padded, job_salary: ' 30 an hour '}
+          - {job_id: empty, job_salary: ''}
+          - {job_id: missing, job_salary: null}
+    expect:
+      rows:
+        - {job_id: range_k, salary_min: 70000, salary_max: 120000, avg_salary: 95000, salary_period: year, salary_currency: USD}
+        - {job_id: symbol, salary_min: 28000, salary_max: 38000, avg_salary: 33000, salary_period: year, salary_currency: GBP}
+        - {job_id: multi_char_symbol, salary_min: 9000, salary_max: 17500, avg_salary: 13250, salary_period: year, salary_currency: CAD}
+        - {job_id: iso_code, salary_min: 900000, salary_max: 1200000, avg_salary: 1050000, salary_period: year, salary_currency: ZAR}
+        - {job_id: commas, salary_min: 99461, salary_max: 128329, avg_salary: 113895, salary_period: year, salary_currency: USD}
+        - {job_id: decimals, salary_min: 46.07, salary_max: 77.40, avg_salary: 61.74, salary_period: hour, salary_currency: USD}
+        - {job_id: single_value, salary_min: 30, salary_max: 30, avg_salary: 30, salary_period: hour, salary_currency: USD}
+        - {job_id: code_with_suffix_letters, salary_min: 31300, salary_max: 31300, avg_salary: 31300, salary_period: month, salary_currency: MKD}
+        - {job_id: billions, salary_min: 350000000, salary_max: 2000000000, avg_salary: 1175000000, salary_period: year, salary_currency: INR}
+        - {job_id: padded, salary_min: 30, salary_max: 30, avg_salary: 30, salary_period: hour, salary_currency: USD}
+        - {job_id: empty, salary_min: null, salary_max: null, avg_salary: null, salary_period: null, salary_currency: null}
+        - {job_id: missing, salary_min: null, salary_max: null, avg_salary: null, salary_period: null, salary_currency: null}
+
+  - name: stg_job_postings_flags_extensions
+    description: Each flag is true only for its exact keyword, and false (never null) when tags are empty, missing or malformed.
+    model: stg_job_postings
+    given:
+      - input: source('jobs', 'raw_job_postings')
+        rows:
+          - {job_id: all_tags, job_extensions_raw: '["Full-time", "No degree mentioned", "Health insurance", "Dental insurance", "Paid time off"]'}
+          - {job_id: one_tag, job_extensions_raw: '["10 hours ago", "Paid time off"]'}
+          - {job_id: wrong_case, job_extensions_raw: '["health insurance"]'}
+          - {job_id: empty_array, job_extensions_raw: '[]'}
+          - {job_id: malformed, job_extensions_raw: 'not json'}
+          - {job_id: missing, job_extensions_raw: null}
+    expect:
+      rows:
+        - {job_id: all_tags, has_no_degree_mentioned: true, has_health_insurance: true, has_dental_insurance: true, has_paid_time_off: true}
+        - {job_id: one_tag, has_no_degree_mentioned: false, has_health_insurance: false, has_dental_insurance: false, has_paid_time_off: true}
+        - {job_id: wrong_case, has_no_degree_mentioned: false, has_health_insurance: false, has_dental_insurance: false, has_paid_time_off: false}
+        - {job_id: empty_array, has_no_degree_mentioned: false, has_health_insurance: false, has_dental_insurance: false, has_paid_time_off: false}
+        - {job_id: malformed, has_no_degree_mentioned: false, has_health_insurance: false, has_dental_insurance: false, has_paid_time_off: false}
+        - {job_id: missing, has_no_degree_mentioned: false, has_health_insurance: false, has_dental_insurance: false, has_paid_time_off: false}
+
+  - name: stg_job_postings_filters_and_cleans
+    description: Drops error rows and rows without a job_id, trims company_name, and strips only a leading "via ".
+    model: stg_job_postings
+    given:
+      - input: source('jobs', 'raw_job_postings')
+        rows:
+          - {job_id: kept_false, error: false, company_name: '  Acme  ', job_via: 'via LinkedIn'}
+          - {job_id: kept_null, error: null, company_name: 'Acme', job_via: 'Jobs via Dice'}
+          - {job_id: dropped_error, error: true, company_name: 'Acme', job_via: 'via LinkedIn'}
+          - {job_id: null, error: false, company_name: 'Acme', job_via: 'via LinkedIn'}
+    expect:
+      rows:
+        - {job_id: kept_false, company_name: 'Acme', job_via: 'LinkedIn'}
+        - {job_id: kept_null, company_name: 'Acme', job_via: 'Jobs via Dice'}
+
+  - name: stg_job_skills_filters_and_cleans
+    description: Drops rows without a job_id and trims skill_keyword.
+    model: stg_job_skills
+    given:
+      - input: source('jobs', 'raw_job_skills')
+        rows:
+          - {job_id: a, skill_id: python, skill_keyword: '  python '}
+          - {job_id: null, skill_id: sql, skill_keyword: sql}
+    expect:
+      rows:
+        - {job_id: a, skill_id: python, skill_keyword: python}

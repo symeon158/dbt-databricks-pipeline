@@ -1,0 +1,119 @@
+unit_tests:
+  - name: fct_job_postings_renames_staging_columns
+    description: job_via is served as source_platform and avg_salary as salary_avg.
+    model: fct_job_postings
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_job_postings')
+        rows:
+          - {job_id: a, job_via: LinkedIn, salary_min: 10, salary_max: 20, avg_salary: 15}
+    expect:
+      rows:
+        - {job_id: a, source_platform: LinkedIn, salary_min: 10, salary_max: 20, salary_avg: 15}
+
+  - name: fct_job_postings_keeps_latest_scrape
+    description: Full refresh gives one row per job, taken from the latest search_at; ties break on search_term.
+    model: fct_job_postings
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_job_postings')
+        rows:
+          - {job_id: rescraped, search_at: '2026-01-01 10:00:00', search_date: '2026-01-01', search_term: Data Analyst, job_title: old title}
+          - {job_id: rescraped, search_at: '2026-01-02 10:00:00', search_date: '2026-01-02', search_term: Data Engineer, job_title: new title}
+          - {job_id: same_day, search_at: '2026-01-01 18:00:00', search_date: '2026-01-01', search_term: Data Analyst, job_title: evening}
+          - {job_id: same_day, search_at: '2026-01-01 08:00:00', search_date: '2026-01-01', search_term: Data Analyst, job_title: morning}
+          - {job_id: tied, search_at: '2026-01-01 10:00:00', search_date: '2026-01-01', search_term: Data Engineer, job_title: tied}
+          - {job_id: tied, search_at: '2026-01-01 10:00:00', search_date: '2026-01-01', search_term: Data Analyst, job_title: tied}
+          - {job_id: once, search_at: '2026-01-01 10:00:00', search_date: '2026-01-01', search_term: Data Analyst, job_title: once}
+    expect:
+      rows:
+        - {job_id: rescraped, search_date: '2026-01-02', search_term: Data Engineer, job_title: new title}
+        - {job_id: same_day, search_date: '2026-01-01', search_term: Data Analyst, job_title: evening}
+        - {job_id: tied, search_date: '2026-01-01', search_term: Data Analyst, job_title: tied}
+        - {job_id: once, search_date: '2026-01-01', search_term: Data Analyst, job_title: once}
+
+  - name: fct_job_postings_incremental_reads_from_high_water_mark
+    description: >
+      An incremental run selects only scrapes on or after the latest loaded search_date,
+      one row per job. These are the rows handed to the merge, not the final table.
+    model: fct_job_postings
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: this
+        rows:
+          - {job_id: untouched, search_date: '2026-01-01', job_title: untouched}
+          - {job_id: rescraped, search_date: '2026-01-02', job_title: old title}
+      - input: ref('stg_job_postings')
+        rows:
+          - {job_id: untouched, search_at: '2026-01-01 10:00:00', search_date: '2026-01-01', job_title: untouched}
+          - {job_id: rescraped, search_at: '2026-01-02 10:00:00', search_date: '2026-01-02', job_title: old title}
+          - {job_id: rescraped, search_at: '2026-01-03 10:00:00', search_date: '2026-01-03', job_title: new title}
+          - {job_id: late_same_day, search_at: '2026-01-02 23:00:00', search_date: '2026-01-02', job_title: late}
+          - {job_id: brand_new, search_at: '2026-01-03 10:00:00', search_date: '2026-01-03', job_title: new}
+    expect:
+      rows:
+        - {job_id: rescraped, search_date: '2026-01-03', job_title: new title}
+        - {job_id: late_same_day, search_date: '2026-01-02', job_title: late}
+        - {job_id: brand_new, search_date: '2026-01-03', job_title: new}
+
+  - name: dim_company_counts_all_jobs_but_averages_usd_yearly
+    description: Every job counts; only USD yearly salaries enter the average, which is null when none qualify.
+    model: dim_company
+    given:
+      - input: ref('fct_job_postings')
+        rows:
+          - {job_id: a, company_name: Acme, salary_avg: 100000, salary_currency: USD, salary_period: year}
+          - {job_id: b, company_name: Acme, salary_avg: 120000, salary_currency: USD, salary_period: year}
+          - {job_id: c, company_name: Acme, salary_avg: 50, salary_currency: USD, salary_period: hour}
+          - {job_id: d, company_name: Acme, salary_avg: 900000, salary_currency: INR, salary_period: year}
+          - {job_id: e, company_name: Acme, salary_avg: null, salary_currency: null, salary_period: null}
+          - {job_id: f, company_name: NoPay, salary_avg: null, salary_currency: null, salary_period: null}
+    expect:
+      rows:
+        - {company_name: Acme, total_job_postings: 5, avg_salary_year: 110000}
+        - {company_name: NoPay, total_job_postings: 1, avg_salary_year: null}
+
+  - name: dim_skill_keeps_unobserved_seed_skills
+    description: The seed sets the grain; unobserved skills count 0 and skills missing from the seed are left out.
+    model: dim_skill
+    given:
+      - input: ref('skill_taxonomy')
+        rows:
+          - {skill_id: s1, display_name: SQL, category: languages, subcategory: query}
+          - {skill_id: s2, display_name: Cobol, category: languages, subcategory: legacy}
+      - input: ref('int_skill_observations')
+        rows:
+          - {skill_id: s1, postings_with_skill: 7}
+          - {skill_id: not_in_seed, postings_with_skill: 3}
+    expect:
+      rows:
+        - {skill_id: s1, display_name: SQL, category: languages, subcategory: query, postings_with_skill: 7}
+        - {skill_id: s2, display_name: Cobol, category: languages, subcategory: legacy, postings_with_skill: 0}
+
+  - name: bridge_job_skills_keeps_only_resolvable_unique_pairs
+    description: Duplicates collapse, synonyms stay, and rows whose job or skill has no parent are dropped.
+    model: bridge_job_skills
+    given:
+      - input: ref('stg_job_skills')
+        rows:
+          - {job_id: a, skill_id: spark, skill_keyword: spark}
+          - {job_id: a, skill_id: spark, skill_keyword: spark}
+          - {job_id: a, skill_id: spark, skill_keyword: pyspark}
+          - {job_id: orphan_job, skill_id: spark, skill_keyword: spark}
+          - {job_id: a, skill_id: orphan_skill, skill_keyword: mystery}
+      - input: ref('fct_job_postings')
+        rows:
+          - {job_id: a}
+      - input: ref('dim_skill')
+        rows:
+          - {skill_id: spark}
+    expect:
+      rows:
+        - {job_id: a, skill_id: spark, skill_keyword: spark}
+        - {job_id: a, skill_id: spark, skill_keyword: pyspark}
