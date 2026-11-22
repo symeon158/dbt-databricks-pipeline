@@ -76,6 +76,11 @@ models:
       - name: search_location
         description: Location used in the search query.
 
+  - name: stg_job_postings_current
+    description: >
+      Ephemeral snapshot input: each job's current row as of the as_of cutoff day (default
+      today). Inlined into job_postings_snapshot; never built.
+
   - name: stg_job_skills
     description: >
       Cleaned skills extracted from job postings. One row per (job, skill) pair

@@ -1,0 +1,45 @@
+# check_cols is posting content only: scrape columns (searched_at, search_*) shift on every
+# re-scrape and would version every row. updated_at puts data time, not run time, in
+# dbt_valid_from and dbt_valid_to.
+# first build: dbt run-operation backfill_job_postings_snapshot, then dbt snapshot.
+snapshots:
+  - name: job_postings_snapshot
+    description: >
+      SCD2 history of posting content: one row per (job_id, version). A new version starts only
+      when a check_cols column changes; the current row has dbt_valid_to null.
+    relation: ref('stg_job_postings_current')
+    config:
+      schema: snapshots
+      unique_key: job_id
+      strategy: check
+      check_cols:
+        - job_title
+        - company_name
+        - job_location
+        - job_schedule_type
+        - job_work_from_home
+        - salary_min
+        - salary_max
+        - salary_period
+        - salary_currency
+        - has_health_insurance
+        - has_dental_insurance
+        - has_paid_time_off
+        - has_no_degree_mentioned
+      updated_at: searched_at
+    columns:
+      - name: job_id
+        description: Posting id; repeats once per version.
+        data_tests:
+          - not_null
+      - name: dbt_scd_id
+        description: Version key, unique per row.
+        data_tests:
+          - not_null
+          - unique
+      - name: dbt_valid_from
+        description: Scrape time at which this version was first seen.
+        data_tests:
+          - not_null
+      - name: dbt_valid_to
+        description: Scrape time at which the next version replaced this one; null on the current row.
