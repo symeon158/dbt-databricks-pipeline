@@ -19,7 +19,7 @@ cleaned as (
         job_title,
         trim(company_name) as company_name,
         job_location,
-        regexp_replace(job_via, '^via ', '') as job_via,
+        regexp_replace(job_via, '^via ', '') as source_platform,
         job_posted_at,
         job_salary,
         {{ parse_salary('job_salary') }},
@@ -29,7 +29,7 @@ cleaned as (
         {%- for keyword in extension_keywords %}
         coalesce(array_contains(job_extensions, '{{ keyword }}'), false) as has_{{ slugify(keyword) }},
         {%- endfor %}
-        search_time as search_at,
+        search_time as searched_at,
         search_date,
         search_term,
         search_location

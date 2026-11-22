@@ -8,7 +8,7 @@ with parsed as (
         nullif(trim(job_salary), '') is not null as has_salary_text,
         int(salary_min is not null)
             + int(salary_max is not null)
-            + int(avg_salary is not null)
+            + int(salary_avg is not null)
             + int(salary_period is not null)
             + int(salary_currency is not null) as filled_columns
     from {{ ref('stg_job_postings') }}

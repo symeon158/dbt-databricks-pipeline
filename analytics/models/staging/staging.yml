@@ -19,7 +19,7 @@ models:
           - not_null
       - name: job_location
         description: Location as listed on the posting.
-      - name: job_via
+      - name: source_platform
         description: Platform the posting was found through, with the leading "via " removed.
       - name: job_posted_at
         description: When the posting was published, as reported by the source.
@@ -29,7 +29,7 @@ models:
         description: Lower end of the salary range parsed from job_salary, in salary_currency per salary_period. Equals salary_max when only one value is listed.
       - name: salary_max
         description: Upper end of the salary range parsed from job_salary, in salary_currency per salary_period.
-      - name: avg_salary
+      - name: salary_avg
         description: Midpoint of salary_min and salary_max.
       - name: salary_period
         description: Pay period of the salary.
@@ -63,7 +63,7 @@ models:
         description: True when the posting's extension tags include "Paid time off".
         data_tests:
           - not_null
-      - name: search_at
+      - name: searched_at
         description: Timestamp of the scrape event that captured this row (renamed from search_time).
         data_tests:
           - not_null

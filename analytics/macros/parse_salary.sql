@@ -11,7 +11,7 @@
     Empty or unparseable values give nulls.
 
     Columns produced (comma separated, no trailing comma):
-        salary_min, salary_max, avg_salary  decimal(18, 2), in the posting's own currency and period
+        salary_min, salary_max, salary_avg  decimal(18, 2), in the posting's own currency and period
         salary_period                       'year' | 'month' | 'week' | 'day' | 'hour'
         salary_currency                     ISO code; values without a prefix are assumed to be USD
 
@@ -66,7 +66,7 @@
 
     {{ _salary_amount(low_side) }} as salary_min,
     {{ _salary_amount(high_side) }} as salary_max,
-    cast(({{ _salary_amount(low_side) }} + {{ _salary_amount(high_side) }}) / 2 as decimal(18, 2)) as avg_salary,
+    cast(({{ _salary_amount(low_side) }} + {{ _salary_amount(high_side) }}) / 2 as decimal(18, 2)) as salary_avg,
     nullif(regexp_extract(trim({{ column }}), '\\s+an?\\s+([a-z]+)$', 1), '') as salary_period,
     {#- An empty column gives a null prefix, which falls through to else -> null. -#}
     case {{ currency_prefix }}

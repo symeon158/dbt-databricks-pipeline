@@ -19,18 +19,18 @@ unit_tests:
           - {job_id: missing, job_salary: null}
     expect:
       rows:
-        - {job_id: range_k, salary_min: 70000, salary_max: 120000, avg_salary: 95000, salary_period: year, salary_currency: USD}
-        - {job_id: symbol, salary_min: 28000, salary_max: 38000, avg_salary: 33000, salary_period: year, salary_currency: GBP}
-        - {job_id: multi_char_symbol, salary_min: 9000, salary_max: 17500, avg_salary: 13250, salary_period: year, salary_currency: CAD}
-        - {job_id: iso_code, salary_min: 900000, salary_max: 1200000, avg_salary: 1050000, salary_period: year, salary_currency: ZAR}
-        - {job_id: commas, salary_min: 99461, salary_max: 128329, avg_salary: 113895, salary_period: year, salary_currency: USD}
-        - {job_id: decimals, salary_min: 46.07, salary_max: 77.40, avg_salary: 61.74, salary_period: hour, salary_currency: USD}
-        - {job_id: single_value, salary_min: 30, salary_max: 30, avg_salary: 30, salary_period: hour, salary_currency: USD}
-        - {job_id: code_with_suffix_letters, salary_min: 31300, salary_max: 31300, avg_salary: 31300, salary_period: month, salary_currency: MKD}
-        - {job_id: billions, salary_min: 350000000, salary_max: 2000000000, avg_salary: 1175000000, salary_period: year, salary_currency: INR}
-        - {job_id: padded, salary_min: 30, salary_max: 30, avg_salary: 30, salary_period: hour, salary_currency: USD}
-        - {job_id: empty, salary_min: null, salary_max: null, avg_salary: null, salary_period: null, salary_currency: null}
-        - {job_id: missing, salary_min: null, salary_max: null, avg_salary: null, salary_period: null, salary_currency: null}
+        - {job_id: range_k, salary_min: 70000, salary_max: 120000, salary_avg: 95000, salary_period: year, salary_currency: USD}
+        - {job_id: symbol, salary_min: 28000, salary_max: 38000, salary_avg: 33000, salary_period: year, salary_currency: GBP}
+        - {job_id: multi_char_symbol, salary_min: 9000, salary_max: 17500, salary_avg: 13250, salary_period: year, salary_currency: CAD}
+        - {job_id: iso_code, salary_min: 900000, salary_max: 1200000, salary_avg: 1050000, salary_period: year, salary_currency: ZAR}
+        - {job_id: commas, salary_min: 99461, salary_max: 128329, salary_avg: 113895, salary_period: year, salary_currency: USD}
+        - {job_id: decimals, salary_min: 46.07, salary_max: 77.40, salary_avg: 61.74, salary_period: hour, salary_currency: USD}
+        - {job_id: single_value, salary_min: 30, salary_max: 30, salary_avg: 30, salary_period: hour, salary_currency: USD}
+        - {job_id: code_with_suffix_letters, salary_min: 31300, salary_max: 31300, salary_avg: 31300, salary_period: month, salary_currency: MKD}
+        - {job_id: billions, salary_min: 350000000, salary_max: 2000000000, salary_avg: 1175000000, salary_period: year, salary_currency: INR}
+        - {job_id: padded, salary_min: 30, salary_max: 30, salary_avg: 30, salary_period: hour, salary_currency: USD}
+        - {job_id: empty, salary_min: null, salary_max: null, salary_avg: null, salary_period: null, salary_currency: null}
+        - {job_id: missing, salary_min: null, salary_max: null, salary_avg: null, salary_period: null, salary_currency: null}
 
   - name: stg_job_postings_flags_extensions
     description: Each flag is true only for its exact keyword, and false (never null) when tags are empty, missing or malformed.
@@ -65,8 +65,8 @@ unit_tests:
           - {job_id: null, error: false, company_name: 'Acme', job_via: 'via LinkedIn'}
     expect:
       rows:
-        - {job_id: kept_false, company_name: 'Acme', job_via: 'LinkedIn'}
-        - {job_id: kept_null, company_name: 'Acme', job_via: 'Jobs via Dice'}
+        - {job_id: kept_false, company_name: 'Acme', source_platform: 'LinkedIn'}
+        - {job_id: kept_null, company_name: 'Acme', source_platform: 'Jobs via Dice'}
 
   - name: stg_job_skills_filters_and_cleans
     description: Drops rows without a job_id and trims skill_keyword.

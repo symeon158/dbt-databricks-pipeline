@@ -1,8 +1,9 @@
 seeds:
-  - name: skill_taxonomy
+  - name: skill_categories
     description: >
-      One row per skill. PLACEHOLDER: display_name is the skill's most frequent keyword, and
-      category and subcategory are empty until the real taxonomy CSV replaces this file.
+      Skill taxonomy from the course (project_2/analytics/seeds): one row per skill_id with a
+      display name, category and subcategory. It is the spine of dim_skill, so every skill
+      here gets a row whether or not a posting mentions it.
     config:
       column_types:
         skill_id: string
@@ -20,6 +21,10 @@ seeds:
         data_tests:
           - not_null
       - name: category
-        description: Skill category; empty in the placeholder.
+        description: Top-level rollup (Programming Languages, Infrastructure, ...).
+        data_tests:
+          - not_null
       - name: subcategory
-        description: Skill subcategory; empty in the placeholder.
+        description: Finer rollup within the category.
+        data_tests:
+          - not_null

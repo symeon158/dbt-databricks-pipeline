@@ -1,6 +1,6 @@
 -- the seed drives the grain: a seeded skill nobody asks for stays, with a count of 0
 WITH taxonomy AS (
-    SELECT * FROM {{ ref('skill_taxonomy') }}
+    SELECT * FROM {{ ref('skill_categories') }}
 ),
 
 observations AS (

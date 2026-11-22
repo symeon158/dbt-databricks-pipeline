@@ -21,17 +21,17 @@ WITH job_postings AS (
 latest_scrape AS (
     SELECT *
     FROM job_postings
-    -- columns after search_at only break ties, so reruns always pick the same row
+    -- columns after searched_at only break ties, so reruns always pick the same row
     QUALIFY ROW_NUMBER() OVER (
         PARTITION BY job_id
         ORDER BY
-            search_at DESC,
+            searched_at DESC,
             search_term,
             search_location,
             job_title,
             company_name,
             job_location,
-            job_via,
+            source_platform,
             job_salary,
             job_extensions_raw
     ) = 1
@@ -43,13 +43,13 @@ SELECT
     search_term,
     company_name,
     job_location,
-    job_via AS source_platform,
+    source_platform,
     job_schedule_type,
     job_work_from_home,
     search_date,
     salary_min,
     salary_max,
-    avg_salary AS salary_avg,
+    salary_avg,
     salary_period,
     salary_currency,
     has_health_insurance,

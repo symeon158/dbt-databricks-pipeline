@@ -4,9 +4,9 @@ select
     job_id,
     job_salary,
     salary_min,
-    avg_salary,
+    salary_avg,
     salary_max
 from {{ ref('stg_job_postings') }}
 where salary_min > salary_max
-    or avg_salary < salary_min
-    or avg_salary > salary_max
+    or salary_avg < salary_min
+    or salary_avg > salary_max
