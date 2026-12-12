@@ -1,0 +1,69 @@
+# Databricks Asset Bundle: uploads the dbt project in analytics/ to the workspace and creates a
+# daily job that runs `dbt snapshot`, so job_postings_snapshot records each day's changes.
+#
+#   databricks bundle validate      check this file
+#   databricks bundle deploy        upload the project and create/update the job
+#   databricks bundle run daily_job_postings_snapshot   run it once now
+#
+# Re-run `databricks bundle deploy` after changing anything in analytics/: the job runs the
+# uploaded copy, not this folder.
+bundle:
+  name: dbt_databricks_pipeline
+
+sync:
+  include:
+    - analytics/**
+  exclude:
+    - .venv/**
+    - src/**
+    - logs/**
+    - dev.session.sql
+    - analytics/target/**
+    - analytics/logs/**
+    - analytics/dbt_packages/**
+
+variables:
+  warehouse_id:
+    description: SQL warehouse the dbt commands run on.
+    default: 70bf6f4d5dbc321a
+
+targets:
+  # no `mode: development`: that mode pauses every schedule, and this job exists to run daily
+  dev:
+    default: true
+    workspace:
+      host: https://dbc-b1aeff36-57fc.cloud.databricks.com
+
+resources:
+  jobs:
+    daily_job_postings_snapshot:
+      name: daily_job_postings_snapshot
+      description: Daily dbt snapshot of job postings (SCD2 history in dev.snapshots.job_postings_snapshot).
+      # 08:00 UTC, after the daily scrapes (they land around 06:10 UTC)
+      schedule:
+        quartz_cron_expression: "0 0 8 * * ?"
+        timezone_id: UTC
+        pause_status: UNPAUSED
+      max_concurrent_runs: 1
+      email_notifications:
+        on_failure:
+          - pappasym153@gmail.com
+      tasks:
+        - task_key: dbt_snapshot
+          environment_key: dbt
+          dbt_task:
+            source: WORKSPACE
+            project_directory: ${workspace.file_path}/analytics
+            warehouse_id: ${var.warehouse_id}
+            catalog: dev
+            schema: default
+            commands:
+              - dbt deps
+              - dbt snapshot
+              - dbt test -s job_postings_snapshot
+      environments:
+        - environment_key: dbt
+          spec:
+            client: "2"
+            dependencies:
+              - dbt-databricks>=1.10.0,<2.0.0

@@ -12,7 +12,7 @@
 {% macro backfill_job_postings_snapshot() %}
     {%- set watched_cols = [
         'job_title', 'company_name', 'job_location', 'job_schedule_type', 'job_work_from_home',
-        'salary_min', 'salary_max', 'salary_period', 'salary_currency',
+        'salary_min', 'salary_max', 'salary_period',
         'has_health_insurance', 'has_dental_insurance', 'has_paid_time_off', 'has_no_degree_mentioned',
     ] -%}
     {%- set staging = target.database ~ '.staging.stg_job_postings' -%}

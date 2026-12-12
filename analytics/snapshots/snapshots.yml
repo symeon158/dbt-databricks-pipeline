@@ -1,5 +1,6 @@
 # check_cols is posting content only: scrape columns (searched_at, search_*) shift on every
-# re-scrape and would version every row. updated_at puts data time, not run time, in
+# re-scrape and would version every row. salary_currency is left out too: the same posting is
+# shown in different currencies depending on the search, which is not a content change. updated_at puts data time, not run time, in
 # dbt_valid_from and dbt_valid_to.
 # first build: dbt run-operation backfill_job_postings_snapshot, then dbt snapshot.
 snapshots:
@@ -21,7 +22,6 @@ snapshots:
         - salary_min
         - salary_max
         - salary_period
-        - salary_currency
         - has_health_insurance
         - has_dental_insurance
         - has_paid_time_off
