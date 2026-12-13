@@ -1,0 +1,14 @@
+# dbt profile for GitHub Actions only. Credentials come from repository secrets; nothing secret
+# lives in this file. DBT_ENV_SECRET_* variables are scrubbed by dbt from logs and artifacts, so
+# the token cannot leak into the published docs.
+databricks:
+  target: dev
+  outputs:
+    dev:
+      type: databricks
+      catalog: dev
+      schema: default
+      host: "{{ env_var('DBT_DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DBT_DATABRICKS_HTTP_PATH') }}"
+      token: "{{ env_var('DBT_ENV_SECRET_DATABRICKS_TOKEN') }}"
+      threads: 4

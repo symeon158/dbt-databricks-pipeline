@@ -1,0 +1,79 @@
+# Regenerates the dbt docs site and publishes it to GitHub Pages:
+#   https://symeon158.github.io/dbt-databricks-pipeline/
+#
+# One-time setup in the GitHub repo:
+#   Settings → Secrets and variables → Actions → New repository secret:
+#     DATABRICKS_HOST       dbc-b1aeff36-57fc.cloud.databricks.com   (no https://)
+#     DATABRICKS_HTTP_PATH  /sql/1.0/warehouses/70bf6f4d5dbc321a
+#     DATABRICKS_TOKEN      a personal access token with SQL access
+#   Settings → Pages → Build and deployment → Source: GitHub Actions
+name: dbt docs
+
+on:
+  push:
+    branches: [marts-star-schema, main]
+    paths:
+      - "analytics/**"
+      - ".github/dbt/**"
+      - ".github/workflows/dbt-docs.yml"
+  # 09:30 UTC, after the 08:00 Databricks job, so row counts and column stats are current
+  schedule:
+    - cron: "30 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: analytics
+    env:
+      DBT_PROFILES_DIR: ${{ github.workspace }}/.github/dbt
+      DBT_DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DBT_DATABRICKS_HTTP_PATH: ${{ secrets.DATABRICKS_HTTP_PATH }}
+      DBT_ENV_SECRET_DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # same dbt line the Databricks job runs on
+      - name: Install dbt
+        run: pip install "dbt-databricks>=1.10.0,<2.0.0"
+
+      - name: Install dbt packages
+        run: dbt deps
+
+      # --static bundles manifest + catalog into one self-contained HTML page
+      - name: Generate docs
+        run: dbt docs generate --static
+
+      - name: Prepare site
+        run: |
+          mkdir -p ../site
+          cp target/static_index.html ../site/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
