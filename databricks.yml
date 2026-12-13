@@ -1,18 +1,18 @@
-# Databricks Asset Bundle: uploads the dbt project in analytics/ to the workspace and creates a
-# daily job that runs `dbt snapshot`, so job_postings_snapshot records each day's changes.
+# Databricks Asset Bundle: creates a daily job that runs `dbt snapshot`, so
+# job_postings_snapshot records each day's changes.
 #
 #   databricks bundle validate      check this file
-#   databricks bundle deploy        upload the project and create/update the job
+#   databricks bundle deploy        create/update the job from this file
 #   databricks bundle run daily_job_postings_snapshot   run it once now
 #
-# Re-run `databricks bundle deploy` after changing anything in analytics/: the job runs the
-# uploaded copy, not this folder.
+# The job checks out the dbt code from GitHub (git_source) on every run, so a pushed commit is
+# picked up by the next run with no deploy. Run `databricks bundle deploy` only after changing
+# this file. Edits made to the job in the Databricks UI are overwritten by the next deploy.
 bundle:
   name: dbt_databricks_pipeline
 
+# the job reads its code from git; nothing here needs uploading beyond the bundle's own files
 sync:
-  include:
-    - analytics/**
   exclude:
     - .venv/**
     - src/**
@@ -26,6 +26,9 @@ variables:
   warehouse_id:
     description: SQL warehouse the dbt commands run on.
     default: 70bf6f4d5dbc321a
+  git_branch:
+    description: Branch the job checks out on every run.
+    default: marts-star-schema
 
 targets:
   # no `mode: development`: that mode pauses every schedule, and this job exists to run daily
@@ -39,6 +42,10 @@ resources:
     daily_job_postings_snapshot:
       name: daily_job_postings_snapshot
       description: Daily dbt snapshot of job postings (SCD2 history in dev.snapshots.job_postings_snapshot).
+      git_source:
+        git_url: https://github.com/symeon158/dbt-databricks-pipeline
+        git_provider: gitHub
+        git_branch: ${var.git_branch}
       # 08:00 UTC, after the daily scrapes (they land around 06:10 UTC)
       schedule:
         quartz_cron_expression: "0 0 8 * * ?"
@@ -52,8 +59,8 @@ resources:
         - task_key: dbt_snapshot
           environment_key: dbt
           dbt_task:
-            source: WORKSPACE
-            project_directory: ${workspace.file_path}/analytics
+            source: GIT
+            project_directory: analytics   # relative to the repo root
             warehouse_id: ${var.warehouse_id}
             catalog: dev
             schema: default
