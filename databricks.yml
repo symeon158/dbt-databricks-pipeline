@@ -1,5 +1,5 @@
-# Databricks Asset Bundle: creates a daily job that runs `dbt snapshot`, so
-# job_postings_snapshot records each day's changes.
+# Databricks Asset Bundle: creates a daily job that loads the raw data (scripts/load_raw.py),
+# then runs `dbt build`, so job_postings_snapshot records each day's changes.
 #
 #   databricks bundle validate      check this file
 #   databricks bundle deploy        create/update the job from this file
@@ -40,8 +40,11 @@ targets:
 resources:
   jobs:
     daily_job_postings_snapshot:
-      name: daily_job_postings_snapshot
-      description: Daily dbt snapshot of job postings (SCD2 history in dev.snapshots.job_postings_snapshot).
+      # the resource key stays daily_job_postings_snapshot so deploys keep updating the same job
+      name: daily_jobs_pipeline
+      description: >
+        Daily end-to-end pipeline: load_raw re-lands raw.jobs, then dbt build runs seeds, models,
+        the job_postings_snapshot SCD2 snapshot and all tests in the dev catalog.
       git_source:
         git_url: https://github.com/symeon158/dbt-databricks-pipeline
         git_provider: gitHub
@@ -56,7 +59,16 @@ resources:
         on_failure:
           - pappasym153@gmail.com
       tasks:
-        - task_key: dbt_snapshot
+        # 1. EL: download any missing dataset files into the raw Volume and re-land the raw tables
+        - task_key: load_raw
+          notebook_task:
+            source: GIT
+            notebook_path: scripts/load_raw   # relative to the repo root, no extension
+
+        # 2. T: seeds, models, snapshot and all tests, in dependency order; skipped if load_raw fails
+        - task_key: dbt_build
+          depends_on:
+            - task_key: load_raw
           environment_key: dbt
           dbt_task:
             source: GIT
@@ -66,8 +78,7 @@ resources:
             schema: default
             commands:
               - dbt deps
-              - dbt snapshot
-              - dbt test -s job_postings_snapshot
+              - dbt build
       environments:
         - environment_key: dbt
           spec:
